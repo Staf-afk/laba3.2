@@ -36,8 +36,6 @@ private:
 
     static void collect(Node<T>* n, Traversal order, std::vector<T>& out);
     static void collectPtrs(Node<T>* n, Traversal order, std::vector<Node<T>*>& out);
-    static void serializeParentImpl(const Node<T>* n, const Node<T>* parent,
-                                    std::ostringstream& os, bool& first);
     static Node<T>* findNodeByValue(Node<T>* root, const T& value);
 
     static Node<T>* clone(Node<T>* n);
@@ -54,9 +52,6 @@ public:
     void clear() noexcept;
     bool empty() const noexcept;
     std::size_t size() const noexcept;
-    void setLeft (const T& value);  
-    void setRight(const T& value);
-    void setRoot (const T& value);   
     std::vector<T> traverse(Traversal order) const;
 
     template <typename F>
@@ -98,4 +93,4 @@ public:
 
 };
 
-
+#include "../src/BinaryTree.tpp"

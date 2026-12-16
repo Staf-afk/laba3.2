@@ -38,9 +38,6 @@ void BinaryTree<T>::insertNode(const T& value) {
     }
     Node<T>* current = root_;
     while (true) {
-       /*if (value == current->value) {
-            return;      ?? ??? ?????? ??????? ? ??????? ???? ??? ??????
-        }*/ 
         if (value < current->value) {
             if (!current->left) {
                 current->left = new Node<T>(value);
@@ -48,13 +45,15 @@ void BinaryTree<T>::insertNode(const T& value) {
                 break;
             }
             current = current->left;
-        } else {
+        } else if (current->value < value) {
             if (!current->right) {
                 current->right = new Node<T>(value);
                 size_++;
                 break;
             }
             current = current->right;
+        } else {
+            break;
         }
     }
 }
@@ -71,7 +70,11 @@ bool BinaryTree<T>::removeImpl(Node<T>*& link, const T& value, bool& removed) {
     Node<T>* n = link;
     if (!n) return false;
 
-    if (n->value == value) {
+    if (value < n->value) {
+        return removeImpl(n->left, value, removed);
+    } else if (n->value < value) {
+        return removeImpl(n->right, value, removed);
+    } else {
         if (!n->left && !n->right) {
             delete n;
             link = nullptr;
@@ -90,15 +93,11 @@ bool BinaryTree<T>::removeImpl(Node<T>*& link, const T& value, bool& removed) {
         removed = true;
         return true;
     }
-
-    if (removeImpl(n->left, value, removed)) return true;
-    if (removeImpl(n->right, value, removed)) return true;
-    return false;
 }
 
 template <typename T>
 bool BinaryTree<T>::remove(const T& value) {
-    if (!root_) throw EmptyTreeException("remove");
+    if (!root_) return false;
     bool removed = false;
     bool ok = removeImpl(root_, value, removed);
     if (ok && removed) {
@@ -109,27 +108,6 @@ bool BinaryTree<T>::remove(const T& value) {
 
 template <typename T>
 void BinaryTree<T>::destroy(Node<T>* n) noexcept {
-
-    /* 
-    if(n!) return;
-    std::stack<Node<T>*> s;
-    s.push(n);
-    Node<T>* lastVisited = nullptr;
-    
-    while (!s.empty()) {
-        Node<T>* current = s.top();
-        if (current->left && lastVisited != current->left && lastVisited != current->right) {
-            s.push(current->left);
-        } else if (current->right && lastVisited != current->right) {
-            s.push(current->right);
-        } else {
-            s.pop();
-            delete current;
-            lastVisited = current;
-        }
-    }
-    return;
-    */
     if (!n) return;
     destroy(n->left);
     destroy(n->right);
@@ -139,28 +117,6 @@ void BinaryTree<T>::destroy(Node<T>* n) noexcept {
 template <typename T>
 Node<T>* BinaryTree<T>::clone(Node<T>* n) {
     if (!n) return nullptr;
-
-    /*
-    if(!n) return nullptr;
-    Node<T>* newRoot = new Node<T>(n->value);
-    std::stack<std::pair<Node<T>*, Node<T>*>> s;
-    s.push({n, newRoot});
-    
-    while (!s.empty()) {
-        auto [oldNode, newNode] = s.top();
-        s.pop();
-        
-        if (oldNode->left) {
-            newNode->left = new Node<T>(oldNode->left->value);
-            s.push({oldNode->left, newNode->left});
-        }
-        if (oldNode->right) {
-            newNode->right = new Node<T>(oldNode->right->value);
-            s.push({oldNode->right, newNode->right});
-        }
-    }
-    return newRoot;
-    */
     Node<T>* copy = new Node<T>(n->value);
     copy->left  = clone(n->left);
     copy->right = clone(n->right);
@@ -181,70 +137,8 @@ template <typename T>
 std::size_t BinaryTree<T>::size() const noexcept { return size_; }
 
 template <typename T>
-void BinaryTree<T>::setRoot(const T& value) {
-    if (root_) {
-        root_->value = value;
-    } else {
-        root_ = new Node<T>(value);
-        size_ = 1;
-    }
-}
-
-template <typename T>
-void BinaryTree<T>::setLeft(const T& value) {
-    if (!root_) {
-        throw EmptyTreeException("setLeft requires root");
-    }
-    if (root_->left) {
-        destroy(root_->left);
-        root_->left = nullptr;
-    }
-    root_->left = new Node<T>(value);
-    size_ = 0;
-    std::vector<Node<T>*> tmp;
-    collectPtrs(root_, Traversal::KLP, tmp);
-    size_ = tmp.size();
-}
-
-template <typename T>
-void BinaryTree<T>::setRight(const T& value) {
-    if (!root_) {
-        throw EmptyTreeException("setRight requires root");
-    }
-    if (root_->right) {
-        destroy(root_->right);
-        root_->right = nullptr;
-    }
-    root_->right = new Node<T>(value);
-    size_ = 0;
-    std::vector<Node<T>*> tmp;
-    collectPtrs(root_, Traversal::KLP, tmp);
-    size_ = tmp.size();
-}
-template <typename T>
 void BinaryTree<T>::collect(Node<T>* n, Traversal order, std::vector<T>& out) {
-    
-     /*
     if (!n) return;
-    if (order == Traversal::LKP) {        //??? ??? ??? LKP ??? ?????, ??? ???????????? ? ??????? ??????
-        std::stack<Node<T>*> s;
-        Node<T>* curr = n;
-        while (curr != nullptr || !s.empty()) {
-            while (curr != nullptr) {
-                s.push(curr);
-                curr = curr->left;
-            }
-            curr = s.top();
-            s.pop();
-            out.push_back(curr->value);
-            curr = curr->right;
-        }
-        return;
-    }
-    */
-
-    if (!n) return;
-    const auto ord = traversalOrder(order);
     switch (order) {
         case Traversal::KLP: out.push_back(n->value); collect(n->left, order, out); collect(n->right, order, out); break;
         case Traversal::KPL: out.push_back(n->value); collect(n->right, order, out); collect(n->left, order, out); break;
@@ -253,7 +147,6 @@ void BinaryTree<T>::collect(Node<T>* n, Traversal order, std::vector<T>& out) {
         case Traversal::PLK: collect(n->right, order, out); collect(n->left, order, out); out.push_back(n->value); break;
         case Traversal::PKL: collect(n->right, order, out); out.push_back(n->value); collect(n->left, order, out); break;
     }
-    (void)ord;
 }
 
 template <typename T>
@@ -319,23 +212,18 @@ BinaryTree<U> BinaryTree<T>::map(F&& f) const {
 }
 
 template <typename T>
-Node<T>* BinaryTree<T>::whereImpl(Node<T>* n,
-                                  const std::function<bool(const T&)>& pred) {
+Node<T>* BinaryTree<T>::whereImpl(Node<T>* n, const std::function<bool(const T&)>& pred) {
     if (!n) return nullptr;
-
     Node<T>* newLeft  = whereImpl(n->left, pred);
     Node<T>* newRight = whereImpl(n->right, pred);
-
     if (pred(n->value)) {
         Node<T>* res = new Node<T>(n->value);
         res->left  = newLeft;
         res->right = newRight;
         return res;
     }
-
     if (!newLeft)  return newRight;
     if (!newRight) return newLeft;
-
     Node<T>* tail = newLeft;
     while (tail->right) tail = tail->right;
     tail->right = newRight;
@@ -374,22 +262,6 @@ Acc BinaryTree<T>::reduce(Traversal order, Acc init, F&& f) const {
     return reduceImpl(root_, order, init, fn);
 }
 
-template <typename T>
-template <typename Combiner>
-BinaryTree<T> BinaryTree<T>::merge(const BinaryTree<T>& other,
-                                   Combiner combiner,
-                                   Traversal order) const {
-    auto a = traverse(order);
-    auto b = other.traverse(order);
-    std::size_t n = std::min(a.size(), b.size());
-    std::vector<T> merged;
-    merged.reserve(std::max(a.size(), b.size()));
-    for (std::size_t i = 0; i < n; ++i) merged.push_back(combiner(a[i], b[i]));
-    for (std::size_t i = n; i < a.size(); ++i) merged.push_back(a[i]);
-    for (std::size_t i = n; i < b.size(); ++i) merged.push_back(b[i]);
-    return deserialize(vectorToString(merged), order);
-}
-
 namespace detail {
 template <typename T>
 std::string vectorToString(const std::vector<T>& v) {
@@ -400,6 +272,20 @@ std::string vectorToString(const std::vector<T>& v) {
     }
     return os.str();
 }
+}
+
+template <typename T>
+template <typename Combiner>
+BinaryTree<T> BinaryTree<T>::merge(const BinaryTree<T>& other, Combiner combiner, Traversal order) const {
+    auto a = traverse(order);
+    auto b = other.traverse(order);
+    std::size_t n = std::min(a.size(), b.size());
+    std::vector<T> merged;
+    merged.reserve(std::max(a.size(), b.size()));
+    for (std::size_t i = 0; i < n; ++i) merged.push_back(combiner(a[i], b[i]));
+    for (std::size_t i = n; i < a.size(); ++i) merged.push_back(a[i]);
+    for (std::size_t i = n; i < b.size(); ++i) merged.push_back(b[i]);
+    return deserialize(detail::vectorToString(merged), order);
 }
 
 template <typename T>
@@ -424,8 +310,7 @@ bool BinaryTree<T>::subtreeEquals(Node<T>* a, Node<T>* b) {
     if (!a && !b) return true;
     if (!a || !b) return false;
     if (!(a->value == b->value)) return false;
-    return subtreeEquals(a->left, b->left) &&
-           subtreeEquals(a->right, b->right);
+    return subtreeEquals(a->left, b->left) && subtreeEquals(a->right, b->right);
 }
 
 template <typename T>
@@ -441,9 +326,12 @@ bool BinaryTree<T>::containsSubtree(const BinaryTree<T>& other) const {
 
 template <typename T>
 bool BinaryTree<T>::contains(const T& value) const {
-    std::vector<Node<T>*> nodes;
-    collectPtrs(root_, Traversal::KLP, nodes);
-    for (Node<T>* n : nodes) if (n->value == value) return true;
+    Node<T>* curr = root_;
+    while (curr) {
+        if (value < curr->value) curr = curr->left;
+        else if (curr->value < value) curr = curr->right;
+        else return true;
+    }
     return false;
 }
 
@@ -477,21 +365,6 @@ std::string BinaryTree<T>::serialize(Traversal order) const {
 }
 
 template <typename T>
-void BinaryTree<T>::serializeParentImpl(const Node<T>* n, const Node<T>* parent,
-                                        std::ostringstream& os, bool& first) {
-    if (!n) return;
-    if (!first) os << ';';
-    first = false;
-
-    os << n->value << ':';
-    if (parent) os << parent->value;
-    else        os << "null";
-
-    serializeParentImpl(n->left,  n, os, first);
-    serializeParentImpl(n->right, n, os, first);
-}
-
-template <typename T>
 std::string BinaryTree<T>::serializeParent() const {
     std::ostringstream os;
     bool first = true;
@@ -501,10 +374,12 @@ std::string BinaryTree<T>::serializeParent() const {
 
 template <typename T>
 Node<T>* BinaryTree<T>::findNodeByValue(Node<T>* root, const T& value) {
-    if (!root) return nullptr;
-    std::vector<Node<T>*> nodes;
-    collectPtrs(root, Traversal::KLP, nodes);
-    for (Node<T>* n : nodes) if (n->value == value) return n;
+    Node<T>* curr = root;
+    while (curr) {
+        if (value < curr->value) curr = curr->left;
+        else if (curr->value < value) curr = curr->right;
+        else return curr;
+    }
     return nullptr;
 }
 
@@ -514,17 +389,15 @@ BinaryTree<T> BinaryTree<T>::deserializeParent(const std::string& s) {
     if (s.empty()) return res;
 
     std::vector<std::string> pairs;
-    {
-        std::size_t start = 0;
-        while (true) {
-            std::size_t pos = s.find(';', start);
-            if (pos == std::string::npos) {
-                pairs.push_back(s.substr(start));
-                break;
-            }
-            pairs.push_back(s.substr(start, pos - start));
-            start = pos + 1;
+    std::size_t start = 0;
+    while (true) {
+        std::size_t pos = s.find(';', start);
+        if (pos == std::string::npos) {
+            pairs.push_back(s.substr(start));
+            break;
         }
+        pairs.push_back(s.substr(start, pos - start));
+        start = pos + 1;
     }
 
     struct Pair { T value; T parentValue; bool hasParent; };
@@ -628,8 +501,6 @@ std::string BinaryTree<T>::serialize(const std::string& orderStr) const {
     return serialize(traversalFromString(orderStr));
 }
 
-
-
 template <typename T>
 BinaryTree<T> BinaryTree<T>::deserialize(const std::string& s, Traversal order) {
     std::istringstream is(s);
@@ -643,16 +514,7 @@ BinaryTree<T> BinaryTree<T>::deserialize(const std::string& s, Traversal order) 
     BinaryTree<T> res;
     if (vals.empty()) return res;
 
-    switch (order) {
-        case Traversal::LKP: {
-            res.root_ = buildBalanced(vals, 0, vals.size());
-            break;
-        }
-        default: {
-            res.root_ = buildBalanced(vals, 0, vals.size());
-            break;
-        }
-    }
+    res.root_ = buildBalanced(vals, 0, vals.size());
     std::vector<Node<T>*> tmp;
     collectPtrs(res.root_, Traversal::KLP, tmp);
     res.size_ = tmp.size();
